@@ -5,6 +5,16 @@
   --color-surface: #faf8f5; /* off-white */
   --color-ink: #262422;     /* charcoal */
   --color-brand: #c2500a;   /* warm orange */
+
+  /* Order-slip screens: customer menu and kitchen */
+  --color-paper: #fffefa;
+  --color-slip: #161616;
+  --color-rail: #1c1c1c;
+  --color-alert: #b3261e;
+  --color-warn: #f2b705;
+  --color-go: #146c2e;
+  --font-slip: "IBM Plex Mono", monospace;
+  --font-display: "Archivo Black", sans-serif;
 }
 
 body {
