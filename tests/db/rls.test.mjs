@@ -139,3 +139,11 @@ test("a deactivated restaurant loses access", async () => {
   await db.exec(`update restaurants set is_active = false where id = '${B}'`);
   assert.equal((await as(users.ownerB, "select * from menu_items")).rows.length, 0);
 });
+
+test("only a restaurant's own managers can add or change its tables", async () => {
+  const tableA = "a4000000-0000-0000-0000-000000000000";
+  const change = `update dining_tables set qr_token = 'stolen', is_active = false where id = '${tableA}' returning id`;
+  assert.equal((await as(users.ownerB, change)).rows.length, 0);
+  assert.equal((await as(users.cookA, change)).rows.length, 0);
+  await assert.rejects(as(users.cookA, "insert into dining_tables (restaurant_id, label) values ('a0000000-0000-0000-0000-000000000000', '99')"));
+});

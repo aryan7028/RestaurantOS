@@ -49,7 +49,10 @@ async function Dashboard() {
         </div>
         {logOutButton}
       </header>
-      <Link href="/dashboard/menu" className="button-primary mb-8 inline-flex items-center">Manage menu</Link>
+      <nav className="mb-8 flex flex-wrap gap-3">
+        <Link href="/dashboard/menu" className="button-primary inline-flex items-center">Manage menu</Link>
+        <Link href="/dashboard/tables" className="button-primary inline-flex items-center">Tables and QR codes</Link>
+      </nav>
       <h2 className="mb-4 text-xl font-bold">Restaurant profile</h2>
       {[restaurant.logo_path, restaurant.cover_path].some(Boolean) && (
         <div className="mb-4 flex gap-3">
