@@ -18,6 +18,7 @@ Multi-restaurant QR ordering and kitchen display. One Next.js app (modular monol
 - Customers get no direct database access; a server-called database function places orders.
 
 ## Tables
+Prices live only in item_variants. SQL is in supabase/migrations; test with `npm run test:db`.
 restaurants, profiles, restaurant_members, platform_admins, categories, menu_items,
 item_variants, dining_tables, orders, order_items, order_status_events, order_counters
 
