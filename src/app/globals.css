@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+/* Shared colours. Use them in classes: bg-surface, text-ink, bg-brand. */
+@theme {
+  --color-surface: #faf8f5; /* off-white */
+  --color-ink: #262422;     /* charcoal */
+  --color-brand: #c2500a;   /* warm orange */
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: system-ui, sans-serif;
+}
