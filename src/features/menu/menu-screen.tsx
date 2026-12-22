@@ -1,17 +1,27 @@
 "use client"; // runs in the browser, because it reacts to taps
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cartLines } from "@/features/cart/cart";
 import { useCart } from "@/features/cart/use-cart";
+import { placeOrder } from "@/features/orders/actions";
+import { attemptKey } from "@/features/orders/attempt-key";
 import { formatRupees } from "@/lib/money/format";
 import type { PublicMenu } from "./queries";
 
 const foodLabels = { veg: "VEG", non_veg: "NON-VEG", egg: "EGG" };
 
-export function MenuScreen({ menu, cartKey }: { menu: PublicMenu; cartKey: string }) {
+type Props = { menu: PublicMenu; slug: string; token: string };
+
+export function MenuScreen({ menu, slug, token }: Props) {
+  const cartKey = `cart:${slug}:${token}`;
+  const router = useRouter();
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [sent, setSent] = useState<number | null>(null);
   const { categories } = menu;
   const [chosen, setCategory] = useState("");
-  const [cart, change] = useCart(cartKey);
+  const [cart, change, clear] = useCart(cartKey);
   const [reviewing, setReviewing] = useState(false);
   const [instructions, setInstructions] = useState("");
 
@@ -21,6 +31,33 @@ export function MenuScreen({ menu, cartKey }: { menu: PublicMenu; cartKey: strin
   const lines = canOrder ? cartLines(cart, categories) : [];
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const total = lines.reduce((sum, line) => sum + line.totalPaise, 0);
+
+  async function send() {
+    const items = lines.map((line) => ({ variant_id: line.id, quantity: line.quantity }));
+    const note = instructions.trim();
+    const key = attemptKey(`${cartKey}:attempt`, JSON.stringify([items, note]));
+    setSending(true);
+    setProblem("");
+    try {
+      const result = await placeOrder({ slug, token, items, note, expectedTotal: total, key });
+      if ("error" in result) {
+        setProblem(result.error);
+        if (result.reload) router.refresh();
+        return;
+      }
+      setSent(result.number);
+      clear();
+      setInstructions("");
+      setReviewing(false);
+      try {
+        sessionStorage.removeItem(`${cartKey}:attempt`);
+      } catch {}
+    } catch {
+      setProblem("We could not confirm your order. Tap send again. The same slip will not be ordered twice.");
+    } finally {
+      setSending(false);
+    }
+  }
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col bg-paper font-slip text-slip">
@@ -37,6 +74,9 @@ export function MenuScreen({ menu, cartKey }: { menu: PublicMenu; cartKey: strin
         </div>
         {menu.tableLabel === null && <p className="border-2 border-slip p-3 text-sm">Scan the QR code on your table to order.</p>}
         {!menu.acceptingOrders && <p className="border-2 border-alert p-3 text-sm text-alert">We are not taking orders right now.</p>}
+        {sent !== null && !reviewing && (
+          <p role="status" className="border-2 border-slip p-3 font-bold">Order #{sent} sent.</p>
+        )}
       </header>
 
       {reviewing ? (
@@ -68,10 +108,11 @@ export function MenuScreen({ menu, cartKey }: { menu: PublicMenu; cartKey: strin
             <span>TOTAL</span>
             <span>{formatRupees(total)}</span>
           </p>
-          <p className="border-2 border-slip p-3 text-sm">
-            Sending orders is not switched on yet. Please show this slip to the staff.
-          </p>
-          <button type="button" onClick={() => setReviewing(false)} className="mt-auto min-h-14 bg-slip font-bold text-white">
+          {problem && <p role="alert" className="border-2 border-alert p-3 text-sm text-alert">{problem}</p>}
+          <button type="button" onClick={send} disabled={sending || lines.length === 0} className="mt-auto min-h-14 bg-alert font-bold text-white disabled:opacity-50">
+            {sending ? "SENDING..." : "SEND ORDER"}
+          </button>
+          <button type="button" disabled={sending} onClick={() => setReviewing(false)} className="min-h-14 bg-slip font-bold text-white">
             BACK TO MENU
           </button>
         </section>

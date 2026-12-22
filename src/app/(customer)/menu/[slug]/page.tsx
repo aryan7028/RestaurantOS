@@ -25,5 +25,5 @@ async function Menu({ params, searchParams }: Props) {
   const menu = await getPublicMenu(slug, token);
   if (!menu) notFound();
 
-  return <MenuScreen menu={menu} cartKey={`cart:${slug}:${token}`} />;
+  return <MenuScreen menu={menu} slug={slug} token={token} />;
 }

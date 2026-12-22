@@ -147,3 +147,22 @@ test("only a restaurant's own managers can add or change its tables", async () =
   assert.equal((await as(users.cookA, change)).rows.length, 0);
   await assert.rejects(as(users.cookA, "insert into dining_tables (restaurant_id, label) values ('a0000000-0000-0000-0000-000000000000', '99')"));
 });
+
+test("orders are priced by the server and saved once", async () => {
+  await db.exec(`insert into order_counters values ('${A}', (now() at time zone 'Asia/Kolkata')::date, 1)`);
+  const token = (await db.query(`select qr_token from dining_tables where id = 'a4000000-0000-0000-0000-000000000000'`)).rows[0].qr_token;
+  const V = "a3000000-0000-0000-0000-000000000000";
+  const order = (total, key, variant = V, role = "service_role") =>
+    as(null, `select place_order('demo-cafe', '${token}', '[{"variant_id":"${variant}","quantity":2}]', '', ${total}, '${key}') as o`, role);
+  const key = (n) => `99999999-9999-4999-8999-99999999999${n}`;
+
+  const first = (await order(4000, key(1))).rows[0].o;
+  assert.deepEqual((await order(4000, key(1))).rows[0].o, first);
+  assert.equal((await order(4000, key(2))).rows[0].o.number, first.number + 1);
+  await assert.rejects(order(3000, key(3)), /price_changed/);
+  await assert.rejects(order(28000, key(4), "b3000000-0000-0000-0000-000000000000"), /unavailable/);
+  await db.exec("update menu_items set is_available = false where id = 'a2000000-0000-0000-0000-000000000000'");
+  await assert.rejects(order(4000, key(5)), /unavailable/);
+  await assert.rejects(order(4000, key(6), V, "anon"), /permission denied/);
+  await assert.rejects(order(4000, key(7), V, "authenticated"), /permission denied/);
+});

@@ -13,7 +13,16 @@ export async function getPublicMenu(slug: string, token: string) {
     .eq("slug", slug)
     .eq("is_active", true)
     .maybeSingle();
-  if (error) throw new Error("Could not load the menu.");
+  if (error) {
+  console.error("RESTAURANT QUERY FAILED:", {
+    message: error.message,
+    code: error.code,
+    details: error.details,
+    hint: error.hint,
+  });
+
+  throw new Error(`Could not load menu: ${error.message}`);
+}
   if (!restaurant) return null;
 
   const [categories, table] = await Promise.all([
