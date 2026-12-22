@@ -1,6 +1,29 @@
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { MenuScreen } from "@/features/menu/menu-screen";
+import { getPublicMenu } from "@/features/menu/queries";
+import { isAdminConfigured } from "@/lib/supabase/admin";
 
-// Sample screen: every address shows the same mock menu until milestone 7.
-export default function MenuPage() {
-  return <MenuScreen />;
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ t?: string | string[] }> };
+
+export default function MenuPage(props: Props) {
+  return (
+    <Suspense fallback={<p className="p-6 text-center">Loading the menu...</p>}>
+      <Menu {...props} />
+    </Suspense>
+  );
+}
+
+async function Menu({ params, searchParams }: Props) {
+  await connection(); // prices and sold-out items must be current
+  if (!isAdminConfigured) return <p className="p-6 text-center">The menu is not set up yet.</p>;
+
+  const { slug } = await params;
+  const { t } = await searchParams;
+  const token = typeof t === "string" ? t : "";
+  const menu = await getPublicMenu(slug, token);
+  if (!menu) notFound();
+
+  return <MenuScreen menu={menu} cartKey={`cart:${slug}:${token}`} />;
 }

@@ -1,13 +1,11 @@
+import "server-only"; // the build fails if browser code ever imports this file
 import { createClient } from "@supabase/supabase-js";
 import { supabaseUrl } from "./env";
 
-const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY ?? "";
+const secretKey = process.env.SUPABASE_SECRET_KEY ?? "";
+export const isAdminConfigured = Boolean(supabaseUrl && secretKey);
 
-// Server-only admin client using the service role key. Bypasses Row Level Security.
-// Only used in server components and server actions — never in the browser.
-export function createAdminClient() {
-  if (!supabaseSecretKey) {
-    throw new Error("Supabase secret key is not configured. Add SUPABASE_SECRET_KEY to .env.local.");
-  }
-  return createClient(supabaseUrl, supabaseSecretKey);
-}
+// This client SKIPS Row Level Security. Every query made with it must filter by
+// restaurant itself and select only what a customer may see.
+export const createAdminClient = () =>
+  createClient(supabaseUrl, secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
