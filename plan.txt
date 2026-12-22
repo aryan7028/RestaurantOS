@@ -1,0 +1,120 @@
+RestaurantOS: product plan and roadmap
+Dec 22, 2026 · @Aryan
+What we are building
+RestaurantOS is one web app that carries a dine-in order from the customer’s phone to the kitchen and into the owner’s records. It replaces handwritten KOTs for independent restaurants and cafés in Nagpur. Many restaurants share the app, and none can see another’s data. You earn a setup fee plus a subscription, backed by local support.
+The first version proves one thing: a real restaurant can take QR orders through a busy service without losing any. Billing, payments and inventory come later.
+Competition is real. Petpooja and others already sell POS systems with kitchen displays. A competitor estimates Petpooja at ₹15,000–30,000 a year per outlet, which I have not verified. Your edge has to be simplicity, price and in-person support, so ask 5–10 owners what they use and dislike before building much.
+Architecture and how the interfaces connect
+Think of a restaurant: the screens are the dining room, the Next.js server is the order counter that checks everything, and the database is the one register everybody reads.
+[widget]
+One order travels like this:
+1.  The customer scans the table QR, which carries a long random token for that table.
+2.  The server finds the restaurant and table from the token and shows that menu.
+3.  The phone sends only item IDs, quantities and notes. The server reads real prices and saves the order in one step.
+4.  The order appears on the kitchen screen under New.
+5.  Kitchen staff accept it (Preparing), then mark it Ready and Served.
+6.  The dashboard updates live. The customer’s page checks for the new status every few seconds.
+This is a modular monolith: one app and one deployment, with code grouped by feature. It is the simplest thing you can run and debug alone.
+Next.js folder structure
+Routes live in app/, business logic lives in features/, and shared building blocks live in components/ and lib/.
+src/
+  app/
+    (public)/                 landing page, login, signup
+    (customer)/menu/[slug]/   QR menu, cart, order status
+    (owner)/dashboard/        overview, menu, orders, tables, settings
+    (kitchen)/kitchen/        kitchen display
+    (staff)/staff/            later
+    (admin)/super-admin/      later
+  features/
+    menu/  cart/  orders/  tables/  restaurant/  auth/
+  components/ui/              buttons, inputs, cards, dialogs
+  lib/
+    supabase/                 browser, server and admin clients
+    validation/  money/  permissions/
+  types/
+  proxy.ts                    refreshes login, redirects visitors
+supabase/
+  migrations/                 every database change, in order
+  seed.sql                    two test restaurants
+tests/
+Folders in brackets group layouts without changing the address. Next.js 16 renamed Middleware to Proxy, so older tutorials showing middleware.ts are out of date.
+Database tables and relationships
+Everything a restaurant owns carries its restaurant_id. A restaurant has many categories, tables and orders. A category has many items, and an order has many order items.
+Table	What it holds	Links to
+restaurants	Name, slug, branding, address, hours, accepting orders or not	none
+profiles	A person’s name, one per login	Supabase Auth user
+restaurant_members	Who works where, and their role	restaurant, profile
+platform_admins	You	profile
+categories	Menu sections and their order	restaurant
+menu_items	Name, description, veg/non-veg/egg, photo, availability (prices are in item_variants)	restaurant, category
+item_variants	Half and full portions, sizes, each with a price	restaurant, menu item
+dining_tables	Table label and its secret QR token	restaurant
+orders	Daily order number, status, total, note, status token, duplicate-protection key	restaurant, table
+order_items	Item name and price as they were when ordered, quantity, instructions	restaurant, order, menu item
+order_status_events	Who changed an order’s status, and when	restaurant, order
+order_counters	Next order number for each day	restaurant
+Three rules prevent common bugs:
+• Store money as whole paise (₹149.50 is 14950), never as decimals.
+• Archive menu items instead of deleting them, so old orders stay intact.
+• Make links check the restaurant too, so Restaurant A’s order can never point to Restaurant B’s table.
+Subscription and plan tables wait for the super-admin stage.
+Login, roles and security
+Authentication asks who you are. Authorization asks what you may do. Supabase Auth handles the first, and your membership row decides the second.
+Role	Can do	Cannot do
+Customer (no login)	See one menu, place an order, track that order	Read any other data
+Kitchen	See active orders, change status	Edit menu, see sales
+Waiter (later)	Create orders, mark served	Edit menu or settings
+Manager	Menu, tables, orders	Manage owners or billing
+Owner	Everything in their own restaurant	See other restaurants
+Super admin (you)	Manage the platform	Not reachable through restaurant roles
+Security works in three layers:
+1.  Proxy sends logged-out visitors to the login page. It is a convenience, not protection.
+2.  Server code checks membership and role before every change.
+3.  Row Level Security is the database’s own lock: it returns only the rows your restaurant owns, even if app code has a bug.
+Customers get no direct database access. The server fetches their menu and calls one database function that validates the table and items, then saves the order. The secret key stays in server-only files, because it bypasses Row Level Security.
+Risks and decisions
+The biggest dangers are lost orders, fake orders and one restaurant seeing another’s data.
+Risk	How we handle it
+Someone photographs a QR and orders from home	Kitchen must accept each new order; rate limits; owner can reset a table’s QR
+Internet drops during service	Show a clear offline warning; never show “order placed” until saved; keep a paper fallback
+Kitchen misses an order	Sound alert, screen kept awake, prefetch on reconnect, backup check every 15 seconds
+Customer taps twice on slow data	Each attempt carries a key, so the order saves once
+Data leaks between restaurants	Row Level Security plus automated tests with two restaurants
+Restaurant still needs a bill	Without billing, staff type each order twice. Ask pilot owners early
+Code you cannot maintain	Small milestones; you explain each one back before moving on
+Hosting is not free once you sell. Vercel’s free Hobby plan is for non-commercial use only, and Pro starts around $20 a month. Supabase pauses free projects after a week of inactivity, and its Pro plan starts at $25 a month. Build on free plans, budget both before the first paying restaurant, and price your subscription to cover them.
+Decisions for you, with my recommendation:
+1.  Signup: you create restaurant accounts yourself at first, instead of open registration. You onboard each one anyway.
+2.  New orders: the kitchen accepts or rejects each one, instead of starting automatically.
+3.  Payment: customers pay at the counter until the core flow is proven.
+4.  Staff ordering: add a very basic version before the pilot, since some customers will not scan.
+5.  Customer data: collect no names or phone numbers in the first version.
+Milestones in build order
+Build in this order, and do not start a milestone until the one before passes its test and is committed to Git.
+#	Milestone	Done when
+0	Talk to owners and watch a busy service	You can describe how orders move today
+1	Project setup: Next.js, TypeScript, Tailwind, GitHub, Supabase	The app runs on your computer
+2	Design direction and sample screens, clearly marked mock data	You approve the menu and kitchen look
+3	Database tables and security rules	Test restaurant A cannot read B
+4	Owner login and restaurant profile	An owner sees only their restaurant
+5	Categories, items, variants, photos	Menu edits survive a refresh
+6	Tables and QR codes	A printed QR opens the right table
+7	Live customer menu and cart	It works well on a cheap Android phone
+8	Order placement	Changed prices and double taps are rejected
+9	Kitchen display and status changes	An order goes from New to Served
+10	Live updates and customer status	It recovers after Wi-Fi is switched off and on
+11	Order history and basic overview	Totals match the orders
+12	Hardening and a pilot in one restaurant	A week of real service with no lost orders
+Staff screens, bills and the super-admin dashboard follow the pilot, unless owners say one is essential sooner.
+Design approach and what needs your approval
+The creative-web-design skill applies fully to the public website, in moderation to the customer menu, and lightly to work screens. The skill itself says dashboards and forms should stay calm and familiar.
+Screen	Priority	Design approach
+Public website	Sell the product	Research references, compare three directions, bold layout and motion
+Customer menu	Fast ordering on phones	Restaurant branding, food photos, small motion, no heavy 3D
+Owner dashboard	Clarity	Charcoal, warm orange, off-white; dense but tidy
+Kitchen	Readable at a distance	Large text, big buttons, almost no animation
+At milestone 2, I will research 6–10 references and show three directions before any design is built.
+To approve before code starts:
+[x] The architecture and database tables
+[x] The five decisions above
+[x] The milestone order

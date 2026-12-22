@@ -27,3 +27,5 @@ Set up your **development** Supabase project, in the SQL Editor, in this order:
 
 Then turn public signups off in Authentication settings, add a user, and run `supabase/make-owner.sql`.
 Never edit a migration you have already run. Add a new numbered file instead.
+
+Later milestones add migration files. Run each new one once, in number order.

@@ -19,6 +19,14 @@ const supabaseStandIn = `
     $$ select nullif(current_setting('test.user_id', true), '')::uuid $$;
   grant usage on schema auth, public to anon, authenticated, service_role;
   grant execute on function auth.uid() to anon, authenticated;
+  create schema storage;
+  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit int, allowed_mime_types text[]);
+  create table storage.objects (bucket_id text, name text);
+  alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[] language sql as
+    $$ select (string_to_array(name, '/'))[1 : array_length(string_to_array(name, '/'), 1) - 1] $$;
+  grant usage on schema storage to authenticated;
+  grant select, insert, delete on storage.objects to authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 `;
 
@@ -96,6 +104,35 @@ test("kitchen moves an order forward only, and it is recorded", async () => {
   const events = await as(users.ownerA, "select changed_by from order_status_events");
   assert.equal(events.rows.length, 3);
   assert.equal(events.rows[0].changed_by, users.cookA);
+});
+
+const save = (user, restaurant, item, category, variants) =>
+  as(user, `select save_menu_item('${restaurant}', ${item ? `'${item}'` : "null"}, '${category}', 'Poha', '', 'veg', null, '${JSON.stringify(variants)}') as id`);
+const CAT_A = "a1000000-0000-0000-0000-000000000000";
+const HALF_FULL = [{ name: "Half", price_paise: 3000, sort_order: 0 }, { name: "Full", price_paise: 5000, sort_order: 1 }];
+const SINGLE = [{ name: "", price_paise: 4000, sort_order: 0 }];
+
+test("an item and its prices are saved and edited together", async () => {
+  const id = (await save(users.ownerA, A, null, CAT_A, HALF_FULL)).rows[0].id;
+  await save(users.ownerA, A, id, CAT_A, SINGLE);
+  const { rows } = await as(users.ownerA, `select name from item_variants where menu_item_id = '${id}' and archived_at is null`);
+  assert.deepEqual(rows.map((r) => r.name), [""]);
+});
+
+test("a failed save leaves nothing behind, and others cannot save", async () => {
+  const count = async () => (await db.query("select count(*)::int as n from menu_items")).rows[0].n;
+  const before = await count();
+  await assert.rejects(save(users.ownerA, A, null, CAT_A, [{ name: "", price_paise: -1, sort_order: 0 }]), /check constraint/);
+  await assert.rejects(save(users.cookA, A, null, CAT_A, SINGLE), /row-level security/);
+  await assert.rejects(save(users.ownerB, A, null, CAT_A, SINGLE), /row-level security/);
+  assert.equal(await count(), before);
+});
+
+test("images can only be added to your own restaurant's folder", async () => {
+  const put = (user, folder) => as(user, `insert into storage.objects values ('menu-images', '${folder}/x.jpg')`);
+  await put(users.ownerA, A);
+  await assert.rejects(put(users.ownerA, B), /row-level security/);
+  await assert.rejects(put(users.cookA, A), /row-level security/);
 });
 
 test("a deactivated restaurant loses access", async () => {

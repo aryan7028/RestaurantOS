@@ -3,4 +3,4 @@
 insert into public.restaurant_members (restaurant_id, user_id, role)
 select r.id, u.id, 'owner'
 from public.restaurants r, auth.users u
-where r.slug = 'demo-cafe' and u.email = 'gaikwadaryan779@gmail.com';
+where r.slug = 'demo-cafe' and u.email = 'owner@example.com';
