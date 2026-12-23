@@ -50,5 +50,5 @@ export async function getOpenOrders() {
       name: i.variant_name ? `${i.item_name} (${i.variant_name})` : i.item_name,
     })),
   }));
-  return { restaurantName: me.restaurant.name, tickets };
+  return { restaurantId: me.restaurant.id, restaurantName: me.restaurant.name, tickets };
 }

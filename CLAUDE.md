@@ -42,12 +42,13 @@ One Next.js app (modular monolith). Routes are in `src/app`, logic is in `src/fe
 | `/dashboard/menu` | categories, items, prices, photos | real |
 | `/dashboard/tables`, `/dashboard/tables/print` | tables and QR codes | real |
 | `/menu/[slug]?t=<table token>` | customer menu, cart, send order | real |
-| `/kitchen` | kitchen display (checks every 10s) | real, login required |
+| `/kitchen` | kitchen display (Realtime, 15s backup check, sound) | real, login required |
 
 Data flow:
 - Dashboard: browser form -> server action -> role check -> Supabase as the logged-in user (RLS applies).
 - Customer: page on the server -> `src/lib/supabase/admin.ts` (secret key, SKIPS RLS) -> only public columns, always filtered by restaurant.
 - Kitchen: `kitchen-board.tsx` -> `kitchen-actions.ts` -> `queries.ts` as the logged-in user (RLS applies).
+- Live updates: the kitchen subscribes with `lib/supabase/browser.ts` (RLS applies). Customers poll every 8s using the order's secret `public_token`.
 - Ordering: `features/orders/actions.ts` -> `request.ts` (shape check) -> database function `place_order` (all real checks).
 
 ## Coding conventions
@@ -64,7 +65,7 @@ Data flow:
 Migrations in `supabase/migrations`, run once each, in number order, in the Supabase SQL Editor.
 **Never edit a migration that has been run. Add a new numbered file.**
 
-- 0001 tables, 0002 security (RLS), 0003 profile size limits, 0004 image storage and `save_menu_item`, 0005 `place_order`
+- 0001 tables, 0002 security (RLS), 0003 profile size limits, 0004 image storage and `save_menu_item`, 0005 `place_order`, 0006 Realtime on orders
 - `seed.sql` sample data (development only), `make-owner.sql`, `make-kitchen.sql`, `check.sql`
 
 | Table | Holds |

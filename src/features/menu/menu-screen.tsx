@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { cartLines } from "@/features/cart/cart";
 import { useCart } from "@/features/cart/use-cart";
 import { placeOrder } from "@/features/orders/actions";
+import { OrderStatus, rememberOrder } from "@/features/orders/order-status";
 import { newKey } from "@/features/orders/request";
 import { formatRupees } from "@/lib/money/format";
 import type { PublicMenu } from "./queries";
@@ -55,6 +56,7 @@ export function MenuScreen({ menu, slug, token }: { menu: PublicMenu; slug: stri
           return;
         }
         setSent(result);
+        if (result.publicToken) rememberOrder(`orders:${cartKey}`, result.publicToken);
         setReviewing(false);
         setInstructions("");
         clear();
@@ -86,6 +88,7 @@ export function MenuScreen({ menu, slug, token }: { menu: PublicMenu; slug: stri
         {menu.tableLabel === null && <p className="border-2 border-slip p-3 text-sm">Scan the QR code on your table to order.</p>}
         {!menu.acceptingOrders && <p className="border-2 border-alert p-3 text-sm text-alert">We are not taking orders right now.</p>}
       </header>
+      <OrderStatus storageKey={`orders:${cartKey}`} />
 
       {sent ? (
         <section className="flex flex-1 flex-col gap-4 p-5" role="status">
@@ -95,7 +98,7 @@ export function MenuScreen({ menu, slug, token }: { menu: PublicMenu; slug: stri
             <span>{formatRupees(sent.totalPaise)}</span>
           </p>
           {/* Saved is not the same as accepted, so do not claim the kitchen has seen it. */}
-          <p className="border-2 border-slip p-3 text-sm">Keep your order number. If nobody confirms it soon, tell the staff. Pay at the counter.</p>
+          <p className="border-2 border-slip p-3 text-sm">The status above updates by itself. If it keeps waiting, tell the staff. Pay at the counter.</p>
           <button type="button" onClick={() => setSent(null)} className="mt-auto min-h-14 bg-slip font-bold text-white">
             ORDER SOMETHING ELSE
           </button>

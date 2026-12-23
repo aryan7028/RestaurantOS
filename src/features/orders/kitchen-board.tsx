@@ -4,10 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { loadOrders, moveOrder } from "./kitchen-actions";
 import type { Ticket as Order } from "./queries";
 import type { Status } from "./status";
+import { useLiveOrders, useOrderSound, useScreenAwake } from "./use-kitchen-alerts";
 
-const CHECK_EVERY = 10_000;
+const CHECK_EVERY = 15_000; // backup, in case the live connection drops
 
-export function KitchenBoard({ restaurantName, initial }: { restaurantName: string; initial: Order[] }) {
+type BoardProps = { restaurantId: string; restaurantName: string; initial: Order[] };
+
+export function KitchenBoard({ restaurantId, restaurantName, initial }: BoardProps) {
   const [orders, setOrders] = useState(initial);
   const [offline, setOffline] = useState(false);
   const [message, setMessage] = useState("");
@@ -37,6 +40,10 @@ export function KitchenBoard({ restaurantName, initial }: { restaurantName: stri
     };
   }, [reload]);
 
+  const live = useLiveOrders(restaurantId, reload);
+  const sound = useOrderSound(orders.filter((o) => o.status === "new").map((o) => o.id));
+  useScreenAwake();
+
   async function move(order: Order, status: Status) {
     setBusy(order.id);
     setMessage("");
@@ -54,7 +61,10 @@ export function KitchenBoard({ restaurantName, initial }: { restaurantName: stri
     <main className="min-h-screen bg-rail p-4 font-slip text-white sm:p-5">
       <header className="flex flex-wrap items-baseline justify-between gap-2 border-b-8 border-white/50 pb-3">
         <h1 className="font-display text-3xl uppercase">Kitchen rail</h1>
-        <p className="text-sm">{restaurantName} · oldest first · checks every 10 seconds</p>
+        <p className="text-sm">{restaurantName} · oldest first · {live ? "live" : "checking every 15 seconds"}</p>
+        <button type="button" onClick={sound.toggle} aria-pressed={sound.on} className={`min-h-12 border-2 px-4 font-bold ${sound.on ? "border-white" : "border-warn text-warn"}`}>
+          {sound.on ? "SOUND ON" : "TURN SOUND ON"}
+        </button>
       </header>
 
       {offline && <p role="alert" className="mt-4 bg-alert p-4 text-xl font-bold">NOT UPDATING. Check the internet. New orders may be missing.</p>}

@@ -17,5 +17,5 @@ async function Kitchen() {
   if (!isSupabaseConfigured) return <p className="p-6">Supabase is not set up yet.</p>;
   const result = await getOpenOrders();
   if (!result) return <p className="p-6">This account does not belong to a restaurant.</p>;
-  return <KitchenBoard restaurantName={result.restaurantName} initial={result.tickets} />;
+  return <KitchenBoard restaurantId={result.restaurantId} restaurantName={result.restaurantName} initial={result.tickets} />;
 }

@@ -20,8 +20,8 @@
 | 6 | Tables and QR codes | yes | "all passed" (23 Dec) |
 | 7 | Live customer menu and cart | yes | "all passed" (23 Dec) |
 | 8 | Order placement | yes | reported "Done" (23 Dec), results not listed |
-| 9 | Kitchen display (with login) | yes | NO, not yet installed |
-| 10 | Live updates and customer order status | no | |
+| 9 | Kitchen display (with login) | yes | "Everything Works" (23 Dec) |
+| 10 | Live updates and customer order status | yes | NO, not yet installed |
 | 11 | Order history and overview | no | |
 | 12 | Hardening and pilot | no | |
 
@@ -45,7 +45,7 @@
 - **Fonts self-hosted** with @fontsource (Google Fonts was blocked while building).
 
 ## Things to avoid changing
-- Migrations already run (0001-0004, and 0005 once you run it).
+- Migrations already run (0001-0005, and 0006 once you run it).
 - `anon` having no table access; no insert policy on orders and order_items.
 - `place_order` being executable only by `service_role`.
 - The restaurant filter on every query that uses the admin client.
@@ -55,6 +55,7 @@
 - Status changes matching the old status, so two screens cannot act on one order twice.
 
 ## How it was tested
+Supabase Realtime (instant kitchen updates) has had NO automated test; only the backup polling has.
 Database rules and `place_order`: PGlite with a stand-in for Supabase. Screens: a browser against a fake
 Supabase server. Neither is a substitute for the real project; `npm run check` covers part of that gap.
 Photo storage rules and concurrent ordering have no real-server automated test.
