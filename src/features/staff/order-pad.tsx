@@ -6,6 +6,7 @@ import { cartLines } from "@/features/cart/cart";
 import { useCart } from "@/features/cart/use-cart";
 import type { MenuCategory } from "@/features/menu/types";
 import { attemptKey, forgetAttempt } from "@/features/orders/attempt";
+import { ThemeToggle } from "@/features/theme/theme-toggle";
 import { formatRupees } from "@/lib/money/format";
 import { placeStaffOrder } from "./actions";
 
@@ -45,10 +46,12 @@ export function OrderPad({ restaurantId, categories, tables }: Props) {
   }
 
   return (
+    <div className="room">
     <main className="mx-auto max-w-xl px-4 py-6">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Take an order</h1>
-        <Link href="/kitchen" className="inline-flex min-h-11 items-center underline">Kitchen screen</Link>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="mr-auto font-serif text-4xl leading-none">Take an order</h1>
+        <ThemeToggle />
+        <Link href="/kitchen" className="inline-flex min-h-11 items-center text-sm underline">Kitchen screen</Link>
       </div>
 
       {tables.length === 0 && <p className="mt-4">Add tables in the dashboard first.</p>}
@@ -57,7 +60,7 @@ export function OrderPad({ restaurantId, categories, tables }: Props) {
         <div className="mt-1 flex flex-wrap gap-2">
           {tables.map((t) => (
             <button key={t.id} type="button" aria-pressed={t.id === tableId} onClick={() => { setTableId(t.id); setMessage(null); }}
-              className={`min-h-12 min-w-14 rounded-md border border-ink px-3 font-bold ${t.id === tableId ? "bg-ink text-white" : ""}`}>
+              className={`min-h-12 min-w-14 rounded-full border px-4 font-semibold ${t.id === tableId ? "border-accent bg-accent text-on-accent" : "border-line bg-panel"}`}>
               {t.label}
             </button>
           ))}
@@ -66,8 +69,8 @@ export function OrderPad({ restaurantId, categories, tables }: Props) {
 
       {categories.map((category) => (
         <section key={category.id} className="mt-6">
-          <h2 className="text-lg font-bold">{category.name}</h2>
-          <ul className="divide-y divide-ink/15">
+          <h2 className="font-serif text-3xl">{category.name}</h2>
+          <ul className="divide-y divide-line">
             {category.items.flatMap((item) =>
               item.variants.map((variant) => {
                 const label = `${item.name} ${variant.name}`.trim();
@@ -83,11 +86,11 @@ export function OrderPad({ restaurantId, categories, tables }: Props) {
                       <>
                         {quantity > 0 && (
                           <>
-                            <button type="button" aria-label={`Remove one ${label}`} onClick={() => change(variant.id, -1)} className="h-11 w-11 rounded-md border border-ink text-xl">−</button>
+                            <button type="button" aria-label={`Remove one ${label}`} onClick={() => change(variant.id, -1)} className="h-11 w-11 rounded-full border border-line text-xl">−</button>
                             <span aria-live="polite" className="w-6 text-center font-bold">{quantity}</span>
                           </>
                         )}
-                        <button type="button" aria-label={`Add ${label}`} onClick={() => change(variant.id, 1)} className="h-11 w-11 rounded-md bg-ink text-xl text-white">+</button>
+                        <button type="button" aria-label={`Add ${label}`} onClick={() => change(variant.id, 1)} className="h-11 w-11 rounded-full bg-accent text-xl text-on-accent transition-transform active:scale-95">+</button>
                       </>
                     )}
                   </li>
@@ -98,7 +101,7 @@ export function OrderPad({ restaurantId, categories, tables }: Props) {
         </section>
       ))}
 
-      <div className="sticky bottom-0 mt-6 space-y-2 border-t border-ink/20 bg-surface py-3">
+      <div className="sticky bottom-0 mt-6 space-y-2 border-t border-line bg-room py-3">
         {message && <p role={message.ok ? "status" : "alert"} className={`font-semibold ${message.ok ? "text-go" : "text-alert"}`}>{message.text}</p>}
         {lines.length > 0 && (
           <>
@@ -110,5 +113,6 @@ export function OrderPad({ restaurantId, categories, tables }: Props) {
         )}
       </div>
     </main>
+    </div>
   );
 }

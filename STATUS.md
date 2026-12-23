@@ -26,6 +26,6 @@ demo link removed from the home page, `supabase/new-restaurant.sql`, `docs/DEPLO
 - Step 1 done: colour tokens (light/dark), fonts, theme toggle, public home page, login page.
 - Step 2 done: guest menu at /menu/[slug] (tested against a fake Supabase, not the real one).
 - Step 3 done: owner dashboard (shared header in dashboard/layout.tsx; "Today" numbers on /dashboard). Printing not re-tested.
-- Next: step 4 kitchen and staff screens.
-- Screens opt in with the `room` CSS class (src/app/globals.css). Others still have the old look.
+- Step 4 done: kitchen (three columns), staff ordering, error page. Redesign complete; not yet checked on the real database.
+- All screens use the `room` CSS class (src/app/globals.css).
 - Demo button link and hero photo: src/features/site/config.ts (both empty for now).

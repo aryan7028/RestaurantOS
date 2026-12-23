@@ -131,7 +131,7 @@ RLS is on for all 12 tables. `anon` (not logged in) has no access to any of them
     npm start          # production mode, after build
 
 ## Design
-Redesign in progress: direction "Dining Room" (STATUS.md) replaces this screen by screen. Until a screen is moved:
-Direction "Order slip" for the customer menu and kitchen: off-white paper, near-black, red for actions,
-IBM Plex Mono with Archivo Black headings, dashed rules, large touch targets (44px or more).
-Dashboard: calm, charcoal, warm orange, off-white. Tokens are in `src/app/globals.css`.
+"Dining Room" (chosen 2026-12-23): warm cream and deep green, light and dark themes, Instrument Serif
+headings with Instrument Sans text, round buttons, thin lines, touch targets 44px or more.
+Every screen uses the `room` class; tokens and shared classes are in `src/app/globals.css`.
+Motion is for the public website only and respects reduced motion. Website settings: `src/features/site/config.ts`.

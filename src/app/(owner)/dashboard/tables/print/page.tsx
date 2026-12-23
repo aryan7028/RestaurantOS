@@ -31,7 +31,7 @@ async function Cards() {
       )}
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 print:grid-cols-3">
         {result.tables.filter((t) => t.isActive).map((table) => (
-          <li key={table.id} className="break-inside-avoid border-2 border-dashed border-ink bg-white p-3 text-center font-slip text-black">
+          <li key={table.id} className="break-inside-avoid border-2 border-dashed border-ink bg-white p-3 text-center font-room text-black">
             <p className="text-sm font-bold">{result.restaurantName}</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={table.qr} alt={`QR code for table ${table.label}`} className="w-full" />
