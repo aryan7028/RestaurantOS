@@ -29,7 +29,7 @@ async function Dashboard() {
     </form>
   );
 
-  if (membership && !canManage(membership.role)) redirect("/kitchen"); // staff logins
+  if (membership && !canManage(membership.role)) redirect(membership.role === "waiter" ? "/staff" : "/kitchen"); // staff logins
 
   if (!membership) {
     return (
@@ -56,6 +56,7 @@ async function Dashboard() {
         <Link href="/dashboard/menu" className="button-primary inline-flex items-center">Manage menu</Link>
         <Link href="/dashboard/tables" className="button-primary inline-flex items-center">Tables and QR codes</Link>
         <Link href="/kitchen" className="button-primary inline-flex items-center">Kitchen screen</Link>
+        <Link href="/staff" className="button-primary inline-flex items-center">Take an order</Link>
         <Link href="/dashboard/orders" className="button-primary inline-flex items-center">Orders and sales</Link>
       </nav>
       <h2 className="mb-4 text-xl font-bold">Restaurant profile</h2>

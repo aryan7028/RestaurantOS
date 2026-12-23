@@ -58,3 +58,24 @@ test("one table cannot flood the kitchen", async () => {
     for (let i = 0; i < 6; i++) await order();
   }, /too_many_orders/);
 });
+
+const TABLE_A = "a4000000-0000-0000-0000-000000000000";
+const staffOrder = (user, total = 2000, role = "authenticated") =>
+  as(user, `select * from place_staff_order('${TABLE_A}', '${crypto.randomUUID()}',
+    '[{"variant_id": "${VARIANT_A}", "quantity": 1}]', '', ${total})`, role);
+
+test("owners and waiters can order for a table, even past the customer limit", async () => {
+  const waiter = "55555555-5555-5555-5555-555555555555";
+  await db.query("insert into auth.users (id) values ($1)", [waiter]);
+  await db.exec(`insert into restaurant_members (restaurant_id, user_id, role) values ('${A}', '${waiter}', 'waiter')`);
+  assert.equal((await staffOrder(users.ownerA)).rows[0].total_paise, 2000);
+  assert.equal((await staffOrder(waiter)).rows.length, 1);
+  assert.equal((await db.query("select count(*)::int as n from orders where source = 'staff'")).rows[0].n, 2);
+});
+
+test("others cannot place staff orders, and prices are still checked", async () => {
+  for (const user of [users.ownerB, users.cookA, users.stranger]) await assert.rejects(staffOrder(user), /table_not_found/);
+  await assert.rejects(staffOrder(null, 2000, "anon"), /permission denied/);
+  await assert.rejects(staffOrder(users.ownerA, 1), /price_changed/);
+  await assert.rejects(as(users.ownerA, `select * from private.save_order('${A}', '${TABLE_A}', '${crypto.randomUUID()}', '[]', '', 0, 'staff')`), /permission denied/);
+});

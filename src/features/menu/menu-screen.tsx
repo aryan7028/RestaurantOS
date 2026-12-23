@@ -1,11 +1,11 @@
 "use client"; // runs in the browser, because it reacts to taps
 
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { cartLines } from "@/features/cart/cart";
 import { useCart } from "@/features/cart/use-cart";
 import { placeOrder } from "@/features/orders/actions";
 import { OrderStatus, rememberOrder } from "@/features/orders/order-status";
-import { newKey } from "@/features/orders/request";
+import { attemptKey, forgetAttempt } from "@/features/orders/attempt";
 import { formatRupees } from "@/lib/money/format";
 import type { PublicMenu } from "./queries";
 
@@ -19,7 +19,6 @@ export function MenuScreen({ menu, slug, token }: { menu: PublicMenu; slug: stri
   const [sending, startSending] = useTransition();
   const [error, setError] = useState("");
   const [sent, setSent] = useState<{ orderNumber: number; totalPaise: number } | null>(null);
-  const attempt = useRef({ content: "", key: "" });
   const [reviewing, setReviewing] = useState(false);
   const [instructions, setInstructions] = useState("");
 
@@ -32,25 +31,13 @@ export function MenuScreen({ menu, slug, token }: { menu: PublicMenu; slug: stri
 
   function send() {
     const items = lines.map((line) => ({ variant_id: line.id, quantity: line.quantity }));
-    const content = JSON.stringify([items, instructions]);
-    // Retrying the same slip reuses its key, so a lost reply cannot create a second order.
     const storageKey = `${cartKey}:attempt`;
-    try {
-      attempt.current = JSON.parse(sessionStorage.getItem(storageKey) ?? "") ?? attempt.current;
-    } catch {
-      // nothing saved
-    }
-    if (attempt.current.content !== content) attempt.current = { content, key: newKey() };
-    try {
-      sessionStorage.setItem(storageKey, JSON.stringify(attempt.current));
-    } catch {
-      // storage is blocked: the key is still kept until refresh
-    }
+    const key = attemptKey(storageKey, JSON.stringify([items, instructions]));
 
     setError("");
     startSending(async () => {
       try {
-        const result = await placeOrder({ slug, token, key: attempt.current.key, items, note: instructions, expectedTotal: total });
+        const result = await placeOrder({ slug, token, key, items, note: instructions, expectedTotal: total });
         if ("error" in result) {
           setError(result.error);
           return;
@@ -60,12 +47,7 @@ export function MenuScreen({ menu, slug, token }: { menu: PublicMenu; slug: stri
         setReviewing(false);
         setInstructions("");
         clear();
-        attempt.current = { content: "", key: "" };
-        try {
-          sessionStorage.removeItem(storageKey);
-        } catch {
-          // nothing to remove
-        }
+        forgetAttempt(storageKey);
       } catch {
         setError("No reply from the restaurant. Check your connection and press Send again.");
       }

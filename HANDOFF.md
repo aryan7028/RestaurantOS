@@ -22,7 +22,8 @@
 | 8 | Order placement | yes | reported "Done" (23 Dec), results not listed |
 | 9 | Kitchen display (with login) | yes | "Everything Works" (23 Dec) |
 | 10 | Live updates and customer order status | yes | "ALL WORKS" (23 Dec) |
-| 11 | Order history and overview | yes | NO, not yet installed |
+| 11 | Order history and overview | yes | reported "Next" (23 Dec), results not listed |
+| + | Staff ordering screen | yes | NO, not yet installed |
 | 12 | Hardening and pilot | no | |
 
 "all passed" was a short reply to the request to run the milestone 5-7 checks. Individual results were not listed.
@@ -39,6 +40,7 @@
 - **Idempotency key:** retrying the same slip returns the same order. The key is made with
   `crypto.getRandomValues` because `crypto.randomUUID` fails on plain http.
 - **Sales = served orders only.** It is not a record of money received.
+- **Staff orders** ignore the customer flood limit and the "accepting orders" switch.
 - **Flood limit:** at most 5 orders still "new" per table in 10 minutes.
 - **Photos shrunk in the browser** (max 1000px JPEG) before upload.
 - **QR codes made on the server** as SVG. A new code replaces the table token.
@@ -46,7 +48,7 @@
 - **Fonts self-hosted** with @fontsource (Google Fonts was blocked while building).
 
 ## Things to avoid changing
-- Migrations already run (0001-0005, and 0006 once you run it).
+- Migrations already run (0001-0006, and 0007 once you run it).
 - `anon` having no table access; no insert policy on orders and order_items.
 - `place_order` being executable only by `service_role`.
 - The restaurant filter on every query that uses the admin client.

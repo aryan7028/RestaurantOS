@@ -40,6 +40,10 @@ if (!failed) {
   report(server.error?.message === "table_not_found", "order function is installed", "run migration 0005");
   const stranger = await anon.rpc("place_order", call);
   report(Boolean(stranger.error) && stranger.error.message !== "table_not_found", "strangers cannot call the order function", "re-run migration 0005");
+
+  const staffCall = { p_table_id: "00000000-0000-4000-8000-000000000000", p_key: call.p_key, p_items: [], p_note: "", p_expected_total: 0 };
+  const outsider = await anon.rpc("place_staff_order", staffCall);
+  report(Boolean(outsider.error) && outsider.error.code !== "PGRST202" && outsider.error.message !== "table_not_found", "staff orders: installed and closed to strangers", "run migration 0007");
 }
 console.log(failed ? `\n${failed} check(s) failed.` : "\nAll checks passed.");
 process.exitCode = failed ? 1 : 0;

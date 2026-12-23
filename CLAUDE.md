@@ -43,6 +43,7 @@ One Next.js app (modular monolith). Routes are in `src/app`, logic is in `src/fe
 | `/dashboard/tables`, `/dashboard/tables/print` | tables and QR codes | real |
 | `/dashboard/orders` | daily totals and order history (owner, manager) | real |
 | `/menu/[slug]?t=<table token>` | customer menu, cart, send order | real |
+| `/staff` | waiter/owner takes an order for a table | real, login required |
 | `/kitchen` | kitchen display (Realtime, 15s backup check, sound) | real, login required |
 
 Data flow:
@@ -66,8 +67,8 @@ Data flow:
 Migrations in `supabase/migrations`, run once each, in number order, in the Supabase SQL Editor.
 **Never edit a migration that has been run. Add a new numbered file.**
 
-- 0001 tables, 0002 security (RLS), 0003 profile size limits, 0004 image storage and `save_menu_item`, 0005 `place_order`, 0006 Realtime on orders
-- `seed.sql` sample data (development only), `make-owner.sql`, `make-kitchen.sql`, `check.sql`
+- 0001 tables, 0002 security (RLS), 0003 profile size limits, 0004 image storage and `save_menu_item`, 0005 `place_order`, 0006 Realtime on orders, 0007 staff orders (shared `private.save_order`)
+- `seed.sql` sample data (development only), `make-owner.sql`, `make-kitchen.sql`, `make-waiter.sql`, `check.sql`
 
 | Table | Holds |
 |---|---|
@@ -110,6 +111,8 @@ RLS is on for all 12 tables. `anon` (not logged in) has no access to any of them
 
 `save_menu_item` runs as the user (security invoker). `place_order` is security definer and only
 `service_role` may execute it.
+`place_staff_order` (security definer) is for logged-in owner, manager or waiter. Both use
+`private.save_order`, which no user can call.
 
 ## Environment variables (names only; values live in `.env.local`, never in Git)
 - `NEXT_PUBLIC_SUPABASE_URL` (safe for browsers)
