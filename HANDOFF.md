@@ -23,8 +23,8 @@
 | 9 | Kitchen display (with login) | yes | "Everything Works" (23 Dec) |
 | 10 | Live updates and customer order status | yes | "ALL WORKS" (23 Dec) |
 | 11 | Order history and overview | yes | reported "Next" (23 Dec), results not listed |
-| + | Staff ordering screen | yes | NO, not yet installed |
-| 12 | Hardening and pilot | no | |
+| + | Staff ordering screen | yes | "everything worked" (23 Dec) |
+| 12 | Hardening and pilot | hardening and guide yes; NOT deployed | no |
 
 "all passed" was a short reply to the request to run the milestone 5-7 checks. Individual results were not listed.
 
@@ -48,7 +48,7 @@
 - **Fonts self-hosted** with @fontsource (Google Fonts was blocked while building).
 
 ## Things to avoid changing
-- Migrations already run (0001-0006, and 0007 once you run it).
+- Migrations already run (0001-0007).
 - `anon` having no table access; no insert policy on orders and order_items.
 - `place_order` being executable only by `service_role`.
 - The restaurant filter on every query that uses the admin client.

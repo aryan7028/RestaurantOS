@@ -31,7 +31,7 @@ if (!failed) {
 
   for (const [name, label] of [["menu_items", "menu items"], ["dining_tables", "tables"]]) {
     const { count } = await admin.from(name).select("*", { count: "exact", head: true });
-    report(count > 0, `${label} saved: ${count ?? 0}`, `add some in the dashboard`);
+    console.log(`     ${label} saved: ${count ?? 0}`); // zero is normal for a new project
   }
 
   // A made-up table is refused by the function, which proves it is installed.

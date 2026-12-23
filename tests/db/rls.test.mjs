@@ -101,3 +101,12 @@ test("another restaurant cannot touch an order", async () => {
   const { rows } = await as(users.ownerB, `update orders set status = 'cancelled' where restaurant_id = '${A}' returning id`);
   assert.equal(rows.length, 0);
 });
+
+test("nothing in the public schema is open to visitors who are not logged in", async () => {
+  const tables = await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'
+    and (not relrowsecurity or has_table_privilege('anon', oid, 'select, insert, update, delete'))`);
+  assert.deepEqual(tables.rows, []);
+  const functions = await db.query(`select proname from pg_proc where pronamespace = 'public'::regnamespace
+    and has_function_privilege('anon', oid, 'execute')`);
+  assert.deepEqual(functions.rows, []);
+});

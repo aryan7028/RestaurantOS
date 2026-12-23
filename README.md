@@ -29,3 +29,5 @@ Then turn public signups off in Authentication settings, add a user, and run `su
 Never edit a migration you have already run. Add a new numbered file instead.
 
 Later milestones add migration files. Run each new one once, in number order.
+
+To put the app online, follow `docs/DEPLOY.md`.

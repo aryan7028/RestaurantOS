@@ -1,9 +1,8 @@
 import Link from "next/link";
 
 const screens = [
-  { href: "/menu/demo-cafe", name: "Customer menu" },
-  { href: "/login", name: "Owner login" },
-  { href: "/kitchen", name: "Kitchen display" },
+  { href: "/login", name: "Staff and owner login" },
+  { href: "/kitchen", name: "Kitchen screen" },
 ];
 
 export default function HomePage() {

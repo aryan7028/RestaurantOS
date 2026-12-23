@@ -1,24 +1,23 @@
 # Status (23 Dec 2026)
 
-## Current step: staff ordering screen, code finished, not yet installed
-Milestone 11 results were not reported; Aryan asked for the next step.
+## Current milestone: 12 (hardening and pilot): code ready, NOT deployed
+Aryan reported the staff ordering screen working (23 Dec).
 
-## Implemented
-Milestones 1-11 and the staff ordering screen at `/staff`.
+## Done in milestone 12
+Security headers, error screen, a test that nothing is open to logged-out visitors, `npm audit` (0 found),
+demo link removed from the home page, `supabase/new-restaurant.sql`, `docs/DEPLOY.md`.
 
-## Incomplete
-- Milestone 12: security review, deployment, pilot
+## Not done
+- Deployment and pilot (follow `docs/DEPLOY.md`)
 - No super-admin or staff-account screen; no category reordering
-- Do not print QR codes until SITE_URL is the published address
+- No password reset screen (reset from the Supabase dashboard)
+- No rate limit beyond 5 waiting orders per table
+- No independent security review or load test
 
 ## In the assistant's copy (verified 23 Dec)
-`npm test` 36/36, lint clean, build succeeds, staff and customer ordering checked in a browser against a fake Supabase.
+`npm test` 37/37, lint clean, build succeeds, headers checked. That copy is not a Git repository.
 
 ## Exact next steps
-1. Check the milestone 11 totals, then commit it if not yet committed
-2. Extract `restaurantos-staff-ordering.zip` over the project, then `npm install`
-3. Run only `supabase/migrations/0007_staff_orders.sql` in the SQL Editor
-4. `npm test` (36 passing), `npm run check`
-5. `npm run dev`: send one order from `/staff` AND one from a table's customer address (0007 changes both)
-6. `git add .` then `git commit -m "Staff ordering screen"`
-7. Next: milestone 12
+1. Extract `restaurantos-milestone-12.zip` over the project, `npm install`, `npm test`
+2. Delete `check-login.mjs` from the project root if it is still there
+3. Commit, then follow `docs/DEPLOY.md`
