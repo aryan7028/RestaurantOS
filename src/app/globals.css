@@ -31,3 +31,99 @@ body {
     @apply min-h-11 rounded-md bg-ink px-5 font-semibold text-white disabled:opacity-60;
   }
 }
+
+/* ---------- "Dining Room" design (redesign, 2026-12) ----------
+   Screens opt in with the "room" class. Screens not yet redesigned are unaffected. */
+:root {
+  --room-bg: #f6f3ec;
+  --room-panel: #fffdf8;
+  --room-line: #ddd6c8;
+  --room-ink: #1f241f;
+  --room-muted: #5f645c;
+  --room-accent: #2f5d46;
+  --room-on-accent: #fffdf8;
+  --room-warm: #a4461c;
+}
+:root[data-theme="dark"] {
+  --room-bg: #131713;
+  --room-panel: #1a1f1a;
+  --room-line: #2e352e;
+  --room-ink: #ece9e0;
+  --room-muted: #a3a89d;
+  --room-accent: #93c7a8;
+  --room-on-accent: #0f1a13;
+  --room-warm: #e79a6f;
+  color-scheme: dark;
+}
+/* No saved choice: follow the device setting. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --room-bg: #131713;
+    --room-panel: #1a1f1a;
+    --room-line: #2e352e;
+    --room-ink: #ece9e0;
+    --room-muted: #a3a89d;
+    --room-accent: #93c7a8;
+    --room-on-accent: #0f1a13;
+    --room-warm: #e79a6f;
+    color-scheme: dark;
+  }
+}
+
+/* Use in classes: bg-room, bg-panel, border-line, text-fg, text-muted, bg-accent. */
+@theme inline {
+  --color-room: var(--room-bg);
+  --color-panel: var(--room-panel);
+  --color-line: var(--room-line);
+  --color-fg: var(--room-ink);
+  --color-muted: var(--room-muted);
+  --color-accent: var(--room-accent);
+  --color-on-accent: var(--room-on-accent);
+  --color-warm: var(--room-warm);
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-room: "Instrument Sans", system-ui, sans-serif;
+}
+
+@layer components {
+  .room {
+    @apply min-h-screen bg-room font-room text-fg;
+  }
+  .room .field {
+    @apply min-h-11 rounded-lg border-line bg-panel;
+  }
+  .room .button-primary, .pill {
+    @apply inline-flex min-h-12 items-center justify-center rounded-full bg-accent px-7 font-semibold text-on-accent transition-transform active:scale-[.98];
+  }
+  .pill-quiet {
+    @apply inline-flex min-h-12 items-center justify-center rounded-full border border-line px-7 font-medium transition-colors hover:border-fg;
+  }
+  .theme-toggle {
+    @apply min-h-11 cursor-pointer rounded-full border border-line px-4 text-sm transition-colors hover:border-fg;
+  }
+  .dark-only { display: none; }
+  :root[data-theme="dark"] .dark-only { display: inline; }
+  :root[data-theme="dark"] .light-only { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .dark-only { display: inline; }
+    :root:not([data-theme="light"]) .light-only { display: none; }
+  }
+  .arch { border-radius: 999px 999px 6px 6px; }
+}
+
+/* Motion for the public website only. Switched off for people who ask for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .enter { animation: enter .9s cubic-bezier(.2,.7,.2,1) both; }
+  .enter-2 { animation-delay: .12s; }
+  .enter-3 { animation-delay: .24s; }
+  .unveil { animation: unveil 1.2s cubic-bezier(.7,0,.2,1) both; }
+  /* Sections ease in as you scroll. Browsers without this feature just show them. */
+  @supports (animation-timeline: view()) {
+    .on-scroll {
+      animation: enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+@keyframes enter { from { opacity: 0; transform: translateY(28px); } }
+@keyframes unveil { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }

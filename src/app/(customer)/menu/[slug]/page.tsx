@@ -9,7 +9,7 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ t?: st
 
 export default function MenuPage(props: Props) {
   return (
-    <Suspense fallback={<p className="p-6 text-center">Loading the menu...</p>}>
+    <Suspense fallback={<p className="room p-6 text-center">Loading the menu...</p>}>
       <Menu {...props} />
     </Suspense>
   );
@@ -17,7 +17,7 @@ export default function MenuPage(props: Props) {
 
 async function Menu({ params, searchParams }: Props) {
   await connection(); // prices and sold-out items must be current
-  if (!isAdminConfigured) return <p className="p-6 text-center">The menu is not set up yet.</p>;
+  if (!isAdminConfigured) return <p className="room p-6 text-center">The menu is not set up yet.</p>;
 
   const { slug } = await params;
   const { t } = await searchParams;

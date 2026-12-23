@@ -15,7 +15,7 @@ export function LoginForm() {
         Password
         <input name="password" type="password" autoComplete="current-password" required className="field" />
       </label>
-      {state.error && <p role="alert" className="text-alert">{state.error}</p>}
+      {state.error && <p role="alert" className="text-warm">{state.error}</p>}
       <button type="submit" disabled={pending} className="button-primary w-full">
         {pending ? "Logging in..." : "Log in"}
       </button>

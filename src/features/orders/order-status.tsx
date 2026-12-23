@@ -68,9 +68,9 @@ export function OrderStatus({ storageKey }: { storageKey: string }) {
 
   if (!tokens) return null;
   return (
-    <section aria-live="polite" className="mx-5 mt-4 space-y-1 border-2 border-slip p-3 text-sm">
-      <h2 className="font-bold">YOUR ORDERS</h2>
-      {failed && <p className="text-alert">Cannot check right now. This may be out of date.</p>}
+    <section aria-live="polite" className="mx-5 mt-4 space-y-1 rounded-lg border border-line bg-panel p-4 text-sm">
+      <h2 className="font-serif text-xl">Your orders</h2>
+      {failed && <p className="text-warm">Cannot check right now. This may be out of date.</p>}
       {orders.map((order) => (
         <p key={order.token} className="flex justify-between gap-3">
           <span>

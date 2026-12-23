@@ -21,3 +21,10 @@ demo link removed from the home page, `supabase/new-restaurant.sql`, `docs/DEPLO
 1. Extract `restaurantos-milestone-12.zip` over the project, `npm install`, `npm test`
 2. Delete `check-login.mjs` from the project root if it is still there
 3. Commit, then follow `docs/DEPLOY.md`
+
+## Redesign (started 2026-12-23): direction B "Dining Room"
+- Step 1 done: colour tokens (light/dark), fonts, theme toggle, public home page, login page.
+- Step 2 done: guest menu at /menu/[slug] (tested against a fake Supabase, not the real one).
+- Next: step 3 owner dashboard; step 4 kitchen and staff screens.
+- Screens opt in with the `room` CSS class (src/app/globals.css). Others still have the old look.
+- Demo button link and hero photo: src/features/site/config.ts (both empty for now).
