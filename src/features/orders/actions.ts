@@ -1,39 +1,38 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
+import { parseOrder } from "./request";
 
-export type OrderRequest = {
-  slug: string;
-  token: string;
-  items: { variant_id: string; quantity: number }[];
-  note: string;
-  expectedTotal: number;
-  key: string;
-};
-export type OrderResult = { number: number } | { error: string; reload?: boolean };
+export type OrderResult = { orderNumber: number; totalPaise: number } | { error: string };
 
 const messages: Record<string, string> = {
-  closed: "This table cannot take orders right now. Please tell the staff.",
-  unavailable: "Something in your slip is no longer available. Check it and send again.",
-  price_changed: "A price has changed. Check the new total and send again.",
+  table_not_found: "This table's code is not working. Please tell the staff.",
+  not_accepting: "The restaurant is not taking orders right now.",
+  item_unavailable: "Something on your slip just sold out. Check your slip and send again.",
+  price_changed: "A price changed. Check the new total and send again.",
+  too_many_orders: "Several orders from this table are still waiting. Please ask the staff.",
 };
 
-// Anyone can call this, so the database function checks everything again.
-export async function placeOrder(request: OrderRequest): Promise<OrderResult> {
-  const failed = { error: "Could not send the order. Try again or tell the staff." };
-  if (!isAdminConfigured || !Array.isArray(request?.items) || String(request.note).length > 200) return failed;
+// Customers are not logged in, so treat every argument as untrusted.
+export async function placeOrder(input: unknown): Promise<OrderResult> {
+  const order = parseOrder(input);
+  if (!order || !isAdminConfigured) return { error: "Could not send the order. Please tell the staff." };
 
   const { data, error } = await createAdminClient().rpc("place_order", {
-    p_slug: request.slug,
-    p_table_token: request.token,
-    p_items: request.items,
-    p_note: request.note,
-    p_expected_total: request.expectedTotal,
-    p_key: request.key,
+    p_slug: order.slug,
+    p_token: order.token,
+    p_key: order.key,
+    p_items: order.items,
+    p_note: order.note,
+    p_expected_total: order.expectedTotal,
   });
   if (error) {
-    const message = messages[error.message];
-    return message ? { error: message, reload: true } : failed;
+    const known = messages[error.message];
+    if (!known) console.error("place_order failed:", error.message);
+    refresh(); // show current prices and sold-out items
+    return { error: known ?? "Could not send the order. Please tell the staff." };
   }
-  return { number: (data as { number: number }).number };
+  const saved = (data as { order_number: number; total_paise: number }[])[0];
+  return { orderNumber: saved.order_number, totalPaise: saved.total_paise };
 }

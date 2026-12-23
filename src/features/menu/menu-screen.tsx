@@ -1,27 +1,24 @@
 "use client"; // runs in the browser, because it reacts to taps
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { cartLines } from "@/features/cart/cart";
 import { useCart } from "@/features/cart/use-cart";
 import { placeOrder } from "@/features/orders/actions";
-import { attemptKey } from "@/features/orders/attempt-key";
+import { newKey } from "@/features/orders/request";
 import { formatRupees } from "@/lib/money/format";
 import type { PublicMenu } from "./queries";
 
 const foodLabels = { veg: "VEG", non_veg: "NON-VEG", egg: "EGG" };
 
-type Props = { menu: PublicMenu; slug: string; token: string };
-
-export function MenuScreen({ menu, slug, token }: Props) {
-  const cartKey = `cart:${slug}:${token}`;
-  const router = useRouter();
-  const [sending, setSending] = useState(false);
-  const [problem, setProblem] = useState("");
-  const [sent, setSent] = useState<number | null>(null);
+export function MenuScreen({ menu, slug, token }: { menu: PublicMenu; slug: string; token: string }) {
   const { categories } = menu;
   const [chosen, setCategory] = useState("");
+  const cartKey = `cart:${slug}:${token}`;
   const [cart, change, clear] = useCart(cartKey);
+  const [sending, startSending] = useTransition();
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState<{ orderNumber: number; totalPaise: number } | null>(null);
+  const attempt = useRef({ content: "", key: "" });
   const [reviewing, setReviewing] = useState(false);
   const [instructions, setInstructions] = useState("");
 
@@ -32,31 +29,45 @@ export function MenuScreen({ menu, slug, token }: Props) {
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const total = lines.reduce((sum, line) => sum + line.totalPaise, 0);
 
-  async function send() {
+  function send() {
     const items = lines.map((line) => ({ variant_id: line.id, quantity: line.quantity }));
-    const note = instructions.trim();
-    const key = attemptKey(`${cartKey}:attempt`, JSON.stringify([items, note]));
-    setSending(true);
-    setProblem("");
+    const content = JSON.stringify([items, instructions]);
+    // Retrying the same slip reuses its key, so a lost reply cannot create a second order.
+    const storageKey = `${cartKey}:attempt`;
     try {
-      const result = await placeOrder({ slug, token, items, note, expectedTotal: total, key });
-      if ("error" in result) {
-        setProblem(result.error);
-        if (result.reload) router.refresh();
-        return;
-      }
-      setSent(result.number);
-      clear();
-      setInstructions("");
-      setReviewing(false);
-      try {
-        sessionStorage.removeItem(`${cartKey}:attempt`);
-      } catch {}
+      attempt.current = JSON.parse(sessionStorage.getItem(storageKey) ?? "") ?? attempt.current;
     } catch {
-      setProblem("We could not confirm your order. Tap send again. The same slip will not be ordered twice.");
-    } finally {
-      setSending(false);
+      // nothing saved
     }
+    if (attempt.current.content !== content) attempt.current = { content, key: newKey() };
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(attempt.current));
+    } catch {
+      // storage is blocked: the key is still kept until refresh
+    }
+
+    setError("");
+    startSending(async () => {
+      try {
+        const result = await placeOrder({ slug, token, key: attempt.current.key, items, note: instructions, expectedTotal: total });
+        if ("error" in result) {
+          setError(result.error);
+          return;
+        }
+        setSent(result);
+        setReviewing(false);
+        setInstructions("");
+        clear();
+        attempt.current = { content: "", key: "" };
+        try {
+          sessionStorage.removeItem(storageKey);
+        } catch {
+          // nothing to remove
+        }
+      } catch {
+        setError("No reply from the restaurant. Check your connection and press Send again.");
+      }
+    });
   }
 
   return (
@@ -74,12 +85,22 @@ export function MenuScreen({ menu, slug, token }: Props) {
         </div>
         {menu.tableLabel === null && <p className="border-2 border-slip p-3 text-sm">Scan the QR code on your table to order.</p>}
         {!menu.acceptingOrders && <p className="border-2 border-alert p-3 text-sm text-alert">We are not taking orders right now.</p>}
-        {sent !== null && !reviewing && (
-          <p role="status" className="border-2 border-slip p-3 font-bold">Order #{sent} sent.</p>
-        )}
       </header>
 
-      {reviewing ? (
+      {sent ? (
+        <section className="flex flex-1 flex-col gap-4 p-5" role="status">
+          <h2 className="border-y-2 border-dashed border-slip py-3 text-lg font-bold">ORDER #{sent.orderNumber} SAVED</h2>
+          <p className="flex justify-between text-lg font-bold">
+            <span>TOTAL</span>
+            <span>{formatRupees(sent.totalPaise)}</span>
+          </p>
+          {/* Until the kitchen screen is connected, do not claim the kitchen has seen it. */}
+          <p className="border-2 border-slip p-3 text-sm">Please tell the staff your order number. Pay at the counter.</p>
+          <button type="button" onClick={() => setSent(null)} className="mt-auto min-h-14 bg-slip font-bold text-white">
+            ORDER SOMETHING ELSE
+          </button>
+        </section>
+      ) : reviewing ? (
         <section className="flex flex-1 flex-col gap-4 p-5">
           <h2 className="border-y-2 border-dashed border-slip py-3 text-lg font-bold">YOUR SLIP</h2>
           {lines.length === 0 && <p>Your slip is empty.</p>}
@@ -108,11 +129,11 @@ export function MenuScreen({ menu, slug, token }: Props) {
             <span>TOTAL</span>
             <span>{formatRupees(total)}</span>
           </p>
-          {problem && <p role="alert" className="border-2 border-alert p-3 text-sm text-alert">{problem}</p>}
-          <button type="button" onClick={send} disabled={sending || lines.length === 0} className="mt-auto min-h-14 bg-alert font-bold text-white disabled:opacity-50">
+          {error && <p role="alert" className="border-2 border-alert p-3 text-sm text-alert">{error}</p>}
+          <button type="button" onClick={send} disabled={sending || lines.length === 0} className="mt-auto min-h-14 bg-alert font-bold text-white disabled:opacity-60">
             {sending ? "SENDING..." : "SEND ORDER"}
           </button>
-          <button type="button" disabled={sending} onClick={() => setReviewing(false)} className="min-h-14 bg-slip font-bold text-white">
+          <button type="button" disabled={sending} onClick={() => { setReviewing(false); setError(""); }} className="min-h-14 border-2 border-slip font-bold">
             BACK TO MENU
           </button>
         </section>

@@ -31,7 +31,8 @@ export function useCart(key: string) {
     }
   }, [saved]);
 
-  function save(next: string) {
+  function save(value: Cart) {
+    const next = JSON.stringify(value);
     setMemory(next);
     try {
       sessionStorage.setItem(key, next);
@@ -41,8 +42,8 @@ export function useCart(key: string) {
     listeners.forEach((listener) => listener());
   }
 
-  const change = (variantId: string, by: number) => save(JSON.stringify(changeQuantity(cart, variantId, by)));
-  const clear = () => save("{}");
+  const change = (variantId: string, by: number) => save(changeQuantity(cart, variantId, by));
+  const clear = () => save({});
 
   return [cart, change, clear] as const;
 }
