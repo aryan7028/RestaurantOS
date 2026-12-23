@@ -56,6 +56,7 @@ async function Dashboard() {
         <Link href="/dashboard/menu" className="button-primary inline-flex items-center">Manage menu</Link>
         <Link href="/dashboard/tables" className="button-primary inline-flex items-center">Tables and QR codes</Link>
         <Link href="/kitchen" className="button-primary inline-flex items-center">Kitchen screen</Link>
+        <Link href="/dashboard/orders" className="button-primary inline-flex items-center">Orders and sales</Link>
       </nav>
       <h2 className="mb-4 text-xl font-bold">Restaurant profile</h2>
       {[restaurant.logo_path, restaurant.cover_path].some(Boolean) && (

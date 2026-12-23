@@ -21,8 +21,8 @@
 | 7 | Live customer menu and cart | yes | "all passed" (23 Dec) |
 | 8 | Order placement | yes | reported "Done" (23 Dec), results not listed |
 | 9 | Kitchen display (with login) | yes | "Everything Works" (23 Dec) |
-| 10 | Live updates and customer order status | yes | NO, not yet installed |
-| 11 | Order history and overview | no | |
+| 10 | Live updates and customer order status | yes | "ALL WORKS" (23 Dec) |
+| 11 | Order history and overview | yes | NO, not yet installed |
 | 12 | Hardening and pilot | no | |
 
 "all passed" was a short reply to the request to run the milestone 5-7 checks. Individual results were not listed.
@@ -38,6 +38,7 @@
   the browser's total is used only to refuse the order if prices changed.
 - **Idempotency key:** retrying the same slip returns the same order. The key is made with
   `crypto.getRandomValues` because `crypto.randomUUID` fails on plain http.
+- **Sales = served orders only.** It is not a record of money received.
 - **Flood limit:** at most 5 orders still "new" per table in 10 minutes.
 - **Photos shrunk in the browser** (max 1000px JPEG) before upload.
 - **QR codes made on the server** as SVG. A new code replaces the table token.

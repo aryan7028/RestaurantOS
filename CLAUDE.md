@@ -41,6 +41,7 @@ One Next.js app (modular monolith). Routes are in `src/app`, logic is in `src/fe
 | `/dashboard` | restaurant profile | real |
 | `/dashboard/menu` | categories, items, prices, photos | real |
 | `/dashboard/tables`, `/dashboard/tables/print` | tables and QR codes | real |
+| `/dashboard/orders` | daily totals and order history (owner, manager) | real |
 | `/menu/[slug]?t=<table token>` | customer menu, cart, send order | real |
 | `/kitchen` | kitchen display (Realtime, 15s backup check, sound) | real, login required |
 
