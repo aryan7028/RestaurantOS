@@ -1,37 +1,69 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { mockOrders, type Order, type Status } from "./mock-orders";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { loadOrders, moveOrder } from "./kitchen-actions";
+import type { Ticket as Order } from "./queries";
+import type { Status } from "./status";
 
-export function KitchenBoard() {
-  const [orders, setOrders] = useState(mockOrders);
-  const [minutesOpen, setMinutesOpen] = useState(0);
+const CHECK_EVERY = 10_000;
 
-  // Tick once a minute so waiting times grow.
-  useEffect(() => {
-    const timer = setInterval(() => setMinutesOpen((m) => m + 1), 60_000);
-    return () => clearInterval(timer);
+export function KitchenBoard({ restaurantName, initial }: { restaurantName: string; initial: Order[] }) {
+  const [orders, setOrders] = useState(initial);
+  const [offline, setOffline] = useState(false);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState("");
+  const latest = useRef(0); // ignores replies that arrive out of order
+
+  const reload = useCallback(async () => {
+    const request = ++latest.current;
+    try {
+      const result = await loadOrders();
+      if (request !== latest.current || !result) return;
+      setOrders(result.tickets);
+      setOffline(false);
+    } catch {
+      if (request === latest.current) setOffline(true);
+    }
   }, []);
 
-  const move = (number: number, status: Status) =>
-    setOrders((current) => current.map((o) => (o.number === number ? { ...o, status } : o)));
+  useEffect(() => {
+    const timer = setInterval(reload, CHECK_EVERY);
+    window.addEventListener("online", reload);
+    document.addEventListener("visibilitychange", reload);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", reload);
+      document.removeEventListener("visibilitychange", reload);
+    };
+  }, [reload]);
 
-  const open = orders
-    .filter((o) => o.status !== "served" && o.status !== "rejected")
-    .sort((a, b) => b.minutesAgo - a.minutesAgo); // oldest first
+  async function move(order: Order, status: Status) {
+    setBusy(order.id);
+    setMessage("");
+    try {
+      const result = await moveOrder(order.id, order.status, status);
+      if (result.error) setMessage(result.error);
+    } catch {
+      setMessage("No connection. The order was not changed.");
+    }
+    await reload();
+    setBusy("");
+  }
 
   return (
     <main className="min-h-screen bg-rail p-4 font-slip text-white sm:p-5">
       <header className="flex flex-wrap items-baseline justify-between gap-2 border-b-8 border-white/50 pb-3">
         <h1 className="font-display text-3xl uppercase">Kitchen rail</h1>
-        <p className="text-sm">SAMPLE DATA · oldest first · not connected to the menu yet</p>
+        <p className="text-sm">{restaurantName} · oldest first · checks every 10 seconds</p>
       </header>
 
-      {open.length === 0 && <p className="py-16 text-center text-2xl">No open orders.</p>}
+      {offline && <p role="alert" className="mt-4 bg-alert p-4 text-xl font-bold">NOT UPDATING. Check the internet. New orders may be missing.</p>}
+      {message && <p role="alert" className="mt-4 bg-warn p-3 font-bold text-slip">{message}</p>}
+      {orders.length === 0 && <p className="py-16 text-center text-2xl">No open orders.</p>}
 
       <ul className="mt-5 grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(16rem,1fr))]">
-        {open.map((order) => (
-          <Ticket key={order.number} order={order} minutes={order.minutesAgo + minutesOpen} onMove={move} />
+        {orders.map((order) => (
+          <Ticket key={order.id} order={order} busy={busy !== ""} onMove={move} />
         ))}
       </ul>
     </main>
@@ -47,12 +79,12 @@ function headerFor(status: Status, minutes: number) {
   return { colour: "bg-slip text-white", text: `${minutes} min` };
 }
 
-type TicketProps = { order: Order; minutes: number; onMove: (number: number, status: Status) => void };
+type TicketProps = { order: Order; busy: boolean; onMove: (order: Order, status: Status) => void };
 
-function Ticket({ order, minutes, onMove }: TicketProps) {
+function Ticket({ order, busy, onMove }: TicketProps) {
   const [confirmReject, setConfirmReject] = useState(false);
-  const header = headerFor(order.status, minutes);
-  const big = "min-h-16 w-full text-xl font-bold";
+  const header = headerFor(order.status, order.minutes);
+  const big = "min-h-16 w-full text-xl font-bold disabled:opacity-60";
 
   return (
     <li className={`bg-paper text-slip ${order.status === "new" ? "outline-4 outline-green-400" : ""}`}>
@@ -66,7 +98,7 @@ function Ticket({ order, minutes, onMove }: TicketProps) {
         </p>
         <ul>
           {order.items.map((item) => (
-            <li key={item.name}>
+            <li key={item.id} className="break-words">
               {item.quantity} × {item.name}
             </li>
           ))}
@@ -75,13 +107,14 @@ function Ticket({ order, minutes, onMove }: TicketProps) {
 
         {order.status === "new" && (
           <>
-            <button type="button" onClick={() => onMove(order.number, "preparing")} className={`${big} bg-go text-white`}>
+            <button type="button" disabled={busy} onClick={() => onMove(order, "preparing")} className={`${big} bg-go text-white`}>
               ACCEPT
             </button>
             {/* Two taps, so a stray touch cannot reject an order. */}
             <button
               type="button"
-              onClick={() => (confirmReject ? onMove(order.number, "rejected") : setConfirmReject(true))}
+              disabled={busy}
+              onClick={() => (confirmReject ? onMove(order, "cancelled") : setConfirmReject(true))}
               onBlur={() => setConfirmReject(false)}
               className="min-h-12 w-full border-2 border-slip text-base font-bold"
             >
@@ -90,12 +123,12 @@ function Ticket({ order, minutes, onMove }: TicketProps) {
           </>
         )}
         {order.status === "preparing" && (
-          <button type="button" onClick={() => onMove(order.number, "ready")} className={`${big} bg-slip text-white`}>
+          <button type="button" disabled={busy} onClick={() => onMove(order, "ready")} className={`${big} bg-slip text-white`}>
             READY
           </button>
         )}
         {order.status === "ready" && (
-          <button type="button" onClick={() => onMove(order.number, "served")} className={`${big} border-2 border-slip`}>
+          <button type="button" disabled={busy} onClick={() => onMove(order, "served")} className={`${big} border-2 border-slip`}>
             SERVED
           </button>
         )}

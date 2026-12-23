@@ -94,8 +94,8 @@ export function MenuScreen({ menu, slug, token }: { menu: PublicMenu; slug: stri
             <span>TOTAL</span>
             <span>{formatRupees(sent.totalPaise)}</span>
           </p>
-          {/* Until the kitchen screen is connected, do not claim the kitchen has seen it. */}
-          <p className="border-2 border-slip p-3 text-sm">Please tell the staff your order number. Pay at the counter.</p>
+          {/* Saved is not the same as accepted, so do not claim the kitchen has seen it. */}
+          <p className="border-2 border-slip p-3 text-sm">Keep your order number. If nobody confirms it soon, tell the staff. Pay at the counter.</p>
           <button type="button" onClick={() => setSent(null)} className="mt-auto min-h-14 bg-slip font-bold text-white">
             ORDER SOMETHING ELSE
           </button>

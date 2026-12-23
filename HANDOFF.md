@@ -19,8 +19,8 @@
 | 5 | Menu: categories, items, prices, photos, logo/cover | yes | "all passed" (23 Dec) |
 | 6 | Tables and QR codes | yes | "all passed" (23 Dec) |
 | 7 | Live customer menu and cart | yes | "all passed" (23 Dec) |
-| 8 | Order placement | yes | NO, not yet installed |
-| 9 | Kitchen display (with login) | no | |
+| 8 | Order placement | yes | reported "Done" (23 Dec), results not listed |
+| 9 | Kitchen display (with login) | yes | NO, not yet installed |
 | 10 | Live updates and customer order status | no | |
 | 11 | Order history and overview | no | |
 | 12 | Hardening and pilot | no | |
@@ -51,7 +51,8 @@
 - The restaurant filter on every query that uses the admin client.
 - `admin.ts` staying server-only; no `NEXT_PUBLIC_` on the secret key.
 - Copying names and prices into order_items.
-- The order confirmation not claiming the kitchen has seen the order until milestone 9 works.
+- The order confirmation not claiming the kitchen has accepted the order.
+- Status changes matching the old status, so two screens cannot act on one order twice.
 
 ## How it was tested
 Database rules and `place_order`: PGlite with a stand-in for Supabase. Screens: a browser against a fake

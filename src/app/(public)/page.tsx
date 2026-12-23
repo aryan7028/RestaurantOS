@@ -10,7 +10,7 @@ export default function HomePage() {
   return (
     <main className="mx-auto max-w-xl px-6 py-16">
       <h1 className="text-4xl font-bold">RestaurantOS</h1>
-      <p className="mt-3 text-lg">Project setup is working. The menu and kitchen use sample data. Owner login and profile use your Supabase project.</p>
+      <p className="mt-3 text-lg">Customers order by scanning the QR code on their table. Staff log in to manage the menu and the kitchen.</p>
       <ul className="mt-8 space-y-3">
         {screens.map((screen) => (
           <li key={screen.href}>

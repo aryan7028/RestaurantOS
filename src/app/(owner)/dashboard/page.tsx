@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { logOut } from "@/features/auth/actions";
@@ -28,7 +29,9 @@ async function Dashboard() {
     </form>
   );
 
-  if (!membership || !canManage(membership.role)) {
+  if (membership && !canManage(membership.role)) redirect("/kitchen"); // staff logins
+
+  if (!membership) {
     return (
       <>
         <p className="mb-4">This account cannot manage a restaurant. Ask your administrator.</p>
@@ -52,6 +55,7 @@ async function Dashboard() {
       <nav className="mb-8 flex flex-wrap gap-3">
         <Link href="/dashboard/menu" className="button-primary inline-flex items-center">Manage menu</Link>
         <Link href="/dashboard/tables" className="button-primary inline-flex items-center">Tables and QR codes</Link>
+        <Link href="/kitchen" className="button-primary inline-flex items-center">Kitchen screen</Link>
       </nav>
       <h2 className="mb-4 text-xl font-bold">Restaurant profile</h2>
       {[restaurant.logo_path, restaurant.cover_path].some(Boolean) && (

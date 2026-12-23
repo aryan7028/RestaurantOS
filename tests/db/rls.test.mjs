@@ -96,3 +96,8 @@ test("only a restaurant's own managers can add or change its tables", async () =
   assert.equal((await as(users.cookA, change)).rows.length, 0);
   await assert.rejects(as(users.cookA, "insert into dining_tables (restaurant_id, label) values ('a0000000-0000-0000-0000-000000000000', '99')"));
 });
+
+test("another restaurant cannot touch an order", async () => {
+  const { rows } = await as(users.ownerB, `update orders set status = 'cancelled' where restaurant_id = '${A}' returning id`);
+  assert.equal(rows.length, 0);
+});

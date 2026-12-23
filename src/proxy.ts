@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
-// Runs before dashboard pages: refreshes the login and sends visitors to /login.
+// Runs before dashboard and kitchen pages: refreshes the login and sends visitors to /login.
 // This is a convenience. The real protection is in the page, the action and the database.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -29,4 +29,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/dashboard/:path*"] };
+export const config = { matcher: ["/dashboard/:path*", "/kitchen"] };
