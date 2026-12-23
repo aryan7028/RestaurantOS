@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { getHistory } from "@/features/history/queries";
 import { addDays, chosenDate, summarise, todayInIndia } from "@/features/history/summary";
+import { TodayPanel } from "@/features/history/today-panel";
 import { formatRupees } from "@/lib/money/format";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
@@ -14,13 +15,12 @@ const day = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("
 
 export default function OrdersPage(props: Props) {
   return (
-    <main className="mx-auto max-w-2xl px-6 py-10">
-      <Link href="/dashboard" className="underline">Back to dashboard</Link>
-      <h1 className="mt-3 mb-6 text-3xl font-bold">Orders and sales</h1>
+    <>
+      <h1 className="page-title mb-8">Orders and sales</h1>
       <Suspense fallback={<p>Loading your orders...</p>}>
         <Orders {...props} />
       </Suspense>
-    </main>
+    </>
   );
 }
 
@@ -48,24 +48,11 @@ async function Orders({ searchParams }: Props) {
         {date < today && <Link href="/dashboard/orders" className="inline-flex min-h-11 items-center underline">Today</Link>}
       </form>
 
-      <section>
-        <h2 className="text-xl font-bold">{day(date)}</h2>
-        <p className="mt-2 text-4xl font-bold">{formatRupees(total.servedPaise)}</p>
-        <p>{total.servedCount} served orders. This is the value of served orders, not a record of payments.</p>
-        <p className="mt-2 text-sm">
-          Still open: {total.openCount} ({formatRupees(total.openPaise)}) · Rejected: {total.rejectedCount}
-        </p>
-        {total.topItems.length > 0 && (
-          <>
-            <h3 className="mt-4 font-semibold">Most ordered</h3>
-            <ul>{total.topItems.map(([name, quantity]) => <li key={name}>{quantity} × {name}</li>)}</ul>
-          </>
-        )}
-      </section>
+      <TodayPanel title={day(date)} total={total} />
 
-      <section>
-        <h2 className="mb-2 text-xl font-bold">Last 7 days</h2>
-        <ul className="divide-y divide-ink/15">
+      <section className="card">
+        <h2 className="section-title mb-3">Last 7 days</h2>
+        <ul className="divide-y divide-line">
           {[0, 1, 2, 3, 4, 5, 6].map((back) => {
             const each = addDays(date, -back);
             const result = summarise(week.filter((o) => o.date === each));
@@ -81,10 +68,10 @@ async function Orders({ searchParams }: Props) {
         </ul>
       </section>
 
-      <section>
-        <h2 className="mb-2 text-xl font-bold">All orders on {day(date)}</h2>
+      <section className="card">
+        <h2 className="section-title mb-3">All orders on {day(date)}</h2>
         {orders.length === 0 && <p>No orders.</p>}
-        <ul className="divide-y divide-ink/15">
+        <ul className="divide-y divide-line">
           {orders.map((order) => (
             <li key={order.id}>
               <details>

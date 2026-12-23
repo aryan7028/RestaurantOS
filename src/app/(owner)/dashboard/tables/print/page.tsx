@@ -8,11 +8,9 @@ import { getTables, siteUrl } from "@/features/tables/queries";
 
 export default function PrintPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10 print:max-w-none print:p-0">
-      <Suspense fallback={<p>Preparing your codes...</p>}>
-        <Cards />
-      </Suspense>
-    </main>
+    <Suspense fallback={<p>Preparing your codes...</p>}>
+      <Cards />
+    </Suspense>
   );
 }
 

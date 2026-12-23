@@ -9,13 +9,12 @@ import { getTables, siteUrl } from "@/features/tables/queries";
 
 export default function TablesPage() {
   return (
-    <main className="mx-auto max-w-2xl px-6 py-10">
-      <Link href="/dashboard" className="underline">Back to dashboard</Link>
-      <h1 className="mt-3 mb-6 text-3xl font-bold">Tables and QR codes</h1>
+    <>
+      <h1 className="page-title mb-8">Tables and QR codes</h1>
       <Suspense fallback={<p>Loading your tables...</p>}>
         <Tables />
       </Suspense>
-    </main>
+    </>
   );
 }
 
@@ -26,26 +25,28 @@ async function Tables() {
   if (!result) return <p>This account cannot manage tables.</p>;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {isLocalAddress(siteUrl()) && (
         <p className="rounded-md border border-alert p-4 text-alert">
           Do not print these yet. They point to {siteUrl()}, which customers cannot open.
           Set SITE_URL to your published address first.
         </p>
       )}
-      <AddTableForms />
+      <div className="card">
+        <AddTableForms />
+      </div>
       {result.tables.length > 0 && (
         <Link href="/dashboard/tables/print" className="button-primary inline-flex items-center">Print all codes</Link>
       )}
-      <ul className="divide-y divide-ink/15">
+      <ul className="grid gap-4 md:grid-cols-2">
         {result.tables.map((table) => (
-          <li key={table.id} className="py-4">
-            <div className="flex gap-4">
+          <li key={table.id} className="card">
+            <div className="flex flex-wrap items-start gap-4">
               {/* A generated SVG, so a plain img is right. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={table.qr} alt={`QR code for table ${table.label}`} className="h-24 w-24" />
+              <img src={table.qr} alt={`QR code for table ${table.label}`} className="h-24 w-24 rounded bg-white p-1" />
               <div className="flex-1">
-                <p className="text-lg font-bold">Table {table.label}{!table.isActive && " (off)"}</p>
+                <p className="font-serif text-2xl">Table {table.label}{!table.isActive && " (off)"}</p>
                 <a href={table.qr} download={`table-${table.label}.svg`} className="inline-flex min-h-11 items-center underline">
                   Download code
                 </a>
@@ -53,7 +54,7 @@ async function Tables() {
               <form action={setTableActive}>
                 <input type="hidden" name="id" value={table.id} />
                 <input type="hidden" name="active" value={String(!table.isActive)} />
-                <button className="min-h-11 rounded-md border border-ink px-3 text-sm font-semibold">
+                <button className="button-quiet">
                   {table.isActive ? "Turn off" : "Turn on"}
                 </button>
               </form>
@@ -67,7 +68,7 @@ async function Tables() {
                 <p className="mb-2 text-sm">The printed code on this table will stop working.</p>
                 <form action={replaceCode}>
                   <input type="hidden" name="id" value={table.id} />
-                  <button className="min-h-11 rounded-md bg-alert px-4 font-semibold text-white">Yes, make a new code</button>
+                  <button className="button-danger">Yes, make a new code</button>
                 </form>
               </details>
             </details>

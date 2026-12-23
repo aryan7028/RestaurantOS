@@ -1,20 +1,20 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { logOut } from "@/features/auth/actions";
 import { imageUrl } from "@/features/images/upload";
+import { getHistory } from "@/features/history/queries";
+import { summarise, todayInIndia } from "@/features/history/summary";
+import { TodayPanel } from "@/features/history/today-panel";
 import { ProfileForm } from "@/features/restaurant/profile-form";
 import { canManage, getMembership } from "@/features/restaurant/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export default function DashboardPage() {
   return (
-    <main className="mx-auto max-w-xl px-6 py-10">
-      <Suspense fallback={<p>Loading your restaurant...</p>}>
-        <Dashboard />
-      </Suspense>
-    </main>
+    <Suspense fallback={<p>Loading your restaurant...</p>}>
+      <Dashboard />
+    </Suspense>
   );
 }
 
@@ -41,25 +41,20 @@ async function Dashboard() {
   }
 
   const { restaurant, role } = membership;
+  const today = todayInIndia();
+  const week = await getHistory(today);
+  const total = summarise((week ?? []).filter((order) => order.date === today));
   return (
-    <>
-      <header className="mb-8 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">{restaurant.name}</h1>
-          <p className="text-sm">
-            Signed in as {role} · menu address /menu/{restaurant.slug}
-          </p>
-        </div>
-        {logOutButton}
+    <div className="space-y-8">
+      <header>
+        <h1 className="page-title break-words">{restaurant.name}</h1>
+        <p className="mt-2 text-sm text-muted">
+          Signed in as {role} · menu address /menu/{restaurant.slug}
+        </p>
       </header>
-      <nav className="mb-8 flex flex-wrap gap-3">
-        <Link href="/dashboard/menu" className="button-primary inline-flex items-center">Manage menu</Link>
-        <Link href="/dashboard/tables" className="button-primary inline-flex items-center">Tables and QR codes</Link>
-        <Link href="/kitchen" className="button-primary inline-flex items-center">Kitchen screen</Link>
-        <Link href="/staff" className="button-primary inline-flex items-center">Take an order</Link>
-        <Link href="/dashboard/orders" className="button-primary inline-flex items-center">Orders and sales</Link>
-      </nav>
-      <h2 className="mb-4 text-xl font-bold">Restaurant profile</h2>
+      <TodayPanel title="Served so far today" total={total} />
+      <section className="card max-w-xl">
+        <h2 className="section-title mb-4">Restaurant profile</h2>
       {[restaurant.logo_path, restaurant.cover_path].some(Boolean) && (
         <div className="mb-4 flex gap-3">
           {[restaurant.logo_path, restaurant.cover_path].map(
@@ -81,6 +76,7 @@ async function Dashboard() {
           acceptingOrders: restaurant.accepting_orders,
         }}
       />
-    </>
+      </section>
+    </div>
   );
 }

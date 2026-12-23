@@ -87,6 +87,25 @@ body {
 @layer components {
   .room {
     @apply min-h-screen bg-room font-room text-fg;
+    /* Older colour names follow the theme inside a redesigned screen. */
+    --color-ink: var(--room-ink);
+    --color-alert: var(--room-warm);
+    --color-go: var(--room-accent);
+  }
+  .card {
+    @apply rounded-md border border-line bg-panel p-5 sm:p-7;
+  }
+  .button-quiet {
+    @apply min-h-11 cursor-pointer rounded-full border border-line px-4 text-sm font-semibold transition-colors hover:border-fg;
+  }
+  .button-danger {
+    @apply min-h-11 cursor-pointer rounded-full border border-warm px-4 font-semibold text-warm;
+  }
+  .page-title {
+    @apply font-serif text-5xl leading-none;
+  }
+  .section-title {
+    @apply font-serif text-3xl;
   }
   .room .field {
     @apply min-h-11 rounded-lg border-line bg-panel;
